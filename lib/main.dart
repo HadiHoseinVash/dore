@@ -1,122 +1,320 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'firebase_options.dart';
 
-void main() {
-  runApp(const MyApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  runApp(MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      debugShowCheckedModeBanner: false,
+      title: 'دوره‌های شیرینی و غذا',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        primaryColor: Color(0xFFFFB6C1),
+        scaffoldBackgroundColor: Color(0xFFFFF5E1),
+        textTheme: TextTheme(
+          bodyLarge: TextStyle(color: Colors.brown[800]),
+          bodyMedium: TextStyle(color: Colors.brown[800]),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Color(0xFFFF6347),
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: Directionality(textDirection: TextDirection.rtl, child: CourseListPage()),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
+// ------------------- Course Model -------------------
+class Course {
   final String title;
+  final String description;
+  final String imageUrl;
 
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  Course({required this.title, required this.description, required this.imageUrl});
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+// ------------------- Main Page with Drawer -------------------
+class CourseListPage extends StatefulWidget {
+  @override
+  _CourseListPageState createState() => _CourseListPageState();
+}
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+class _CourseListPageState extends State<CourseListPage> {
+  User? currentUser = FirebaseAuth.instance.currentUser;
+  String? userDisplayName;
+  String? userPhotoUrl;
+
+  final List<Course> courses = [
+    Course(
+      title: "آموزش کیک شکلاتی",
+      description: "یاد بگیر چطور یک کیک شکلاتی خوشمزه درست کنی.",
+      imageUrl: "https://picsum.photos/id/1080/600/300",
+    ),
+    Course(
+      title: "آموزش شیرینی تر سنتی",
+      description: "شیرینی‌های سنتی ایرانی را به راحتی درست کن.",
+      imageUrl: "https://picsum.photos/id/1084/600/300",
+    ),
+    Course(
+      title: "دسرهای آسان و سریع",
+      description: "دسرهای خوشمزه و سریع برای مهمانی‌ها.",
+      imageUrl: "https://picsum.photos/id/1081/600/300",
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    FirebaseAuth.instance.authStateChanges().listen((User? user) async {
+      if (user == null) {
+        setState(() {
+          currentUser = null;
+          userDisplayName = null;
+          userPhotoUrl = null;
+        });
+      } else {
+        final snapshot = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        setState(() {
+          currentUser = user;
+          userDisplayName = snapshot['email'] ?? user.email!.split('@')[0];
+          userPhotoUrl = snapshot['photo_url'];
+        });
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+      appBar: AppBar(title: Text("دوره‌ها"), backgroundColor: Color(0xFFFFB6C1)),
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            UserAccountsDrawerHeader(
+              decoration: BoxDecoration(color: Color(0xFFFFB6C1)),
+              accountName: Text(userDisplayName ?? 'کاربر مهمان'),
+              accountEmail: Text(currentUser?.email ?? 'ورود یا ثبت نام کنید'),
+              currentAccountPicture: CircleAvatar(
+                backgroundImage: userPhotoUrl != null
+                    ? NetworkImage(userPhotoUrl!)
+                    : NetworkImage("https://i.pravatar.cc/150?u=guest"),
+                backgroundColor: Colors.white,
+              ),
             ),
+            if (currentUser == null) ...[
+              ListTile(
+                leading: Icon(Icons.login),
+                title: Text('ورود'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => LoginPage()));
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.person_add),
+                title: Text('ثبت نام'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => RegisterPage()));
+                },
+              ),
+            ] else ...[
+              ListTile(
+                leading: Icon(Icons.logout),
+                title: Text('خروج'),
+                onTap: () async {
+                  await FirebaseAuth.instance.signOut();
+                  Navigator.pop(context);
+                },
+              ),
+            ]
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ), // This trailing comma makes auto-formatting nicer for build methods.
+      body: ListView.builder(
+        padding: EdgeInsets.all(16),
+        itemCount: courses.length,
+        itemBuilder: (context, index) {
+          final course = courses[index];
+          return Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            margin: EdgeInsets.only(bottom: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                  child: Image.network(
+                    course.imageUrl,
+                    height: 180,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(course.title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                      SizedBox(height: 8),
+                      Text(course.description),
+                      SizedBox(height: 12),
+                      ElevatedButton(
+                        onPressed: currentUser != null
+                            ? () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text("دوره '${course.title}' انتخاب شد!"), backgroundColor: Colors.green),
+                          );
+                        }
+                            : null,
+                        child: Text("خرید دوره"),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ------------------- Register Page -------------------
+class RegisterPage extends StatefulWidget {
+  @override
+  _RegisterPageState createState() => _RegisterPageState();
+}
+
+class _RegisterPageState extends State<RegisterPage> {
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  void registerUser() async {
+    try {
+      UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passwordController.text.trim(),
+      );
+
+      if (userCredential.user != null) {
+        String uid = userCredential.user!.uid;
+        String email = userCredential.user!.email!;
+        await _firestore.collection('users').doc(uid).set({
+          'email': email,
+          'photo_url': 'https://i.pravatar.cc/150?u=$email',
+          'created_at': FieldValue.serverTimestamp(),
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ثبت نام موفق!'), backgroundColor: Colors.green),
+        );
+        Navigator.pop(context);
+      }
+    } on FirebaseAuthException catch (e) {
+      String message = 'خطایی رخ داد';
+      if (e.code == 'weak-password') {
+        message = 'پسورد وارد شده ضعیف است.';
+      } else if (e.code == 'email-already-in-use') {
+        message = 'این ایمیل قبلا ثبت شده است.';
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: Colors.red),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('خطا: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('ثبت نام')),
+      body: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          children: [
+            TextField(controller: emailController, decoration: InputDecoration(labelText: 'ایمیل'), keyboardType: TextInputType.emailAddress),
+            TextField(controller: passwordController, decoration: InputDecoration(labelText: 'پسورد'), obscureText: true),
+            SizedBox(height: 20),
+            ElevatedButton(onPressed: registerUser, child: Text('ثبت نام')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------- Login Page -------------------
+class LoginPage extends StatefulWidget {
+  @override
+  _LoginPageState createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  void loginUser() async {
+    try {
+      await _auth.signInWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passwordController.text.trim(),
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ورود موفق!'), backgroundColor: Colors.green),
+      );
+      Navigator.pop(context);
+    } on FirebaseAuthException {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ایمیل یا پسورد اشتباه است.'), backgroundColor: Colors.red),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('خطا: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('ورود')),
+      body: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          children: [
+            TextField(controller: emailController, decoration: InputDecoration(labelText: 'ایمیل'), keyboardType: TextInputType.emailAddress),
+            TextField(controller: passwordController, decoration: InputDecoration(labelText: 'پسورد'), obscureText: true),
+            SizedBox(height: 20),
+            ElevatedButton(onPressed: loginUser, child: Text('ورود')),
+          ],
+        ),
+      ),
     );
   }
 }
